@@ -19,7 +19,9 @@ import styles from "./AppShell.module.css";
 export function AppShell() {
   const { pathname } = useLocation();
   const { isFullscreen } = usePlayerUi();
-  const isPlayer = pathname.startsWith("/player");
+  // 阶段 5：/split 同样是播放页，需要 appBodyPlayer 的布局（HomeStack /
+  // SubscribeStack 会按 pathname 自行隐藏，这里保证容器 padding 一致）。
+  const isPlayer = pathname.startsWith("/player") || pathname.startsWith("/split");
   const hideChrome = isFullscreen;
 
   return (

@@ -14,17 +14,25 @@ import styles from "./PlayerCaptionButtons.module.css";
  *
  * 组件本身不负责显隐：它渲染在播放器的 chrome 层里，跟着控制栏一起淡出。
  */
-export function PlayerCaptionButtons({ className }: { className?: string }) {
+export function PlayerCaptionButtons({
+  className,
+  active = true,
+}: {
+  className?: string;
+  /** 阶段 5：非聚焦格不注册 resize 监听（单格默认 true，行为零变化） */
+  active?: boolean;
+}) {
   const os = useDesktopOS();
   const [maximised, setMaximised] = useState(false);
 
   useEffect(() => {
+    if (!active) return;
     void isMaximised().then(setMaximised);
     // 用户用系统手势 / 贴靠布局改变状态时同步图标
     const sync = () => void isMaximised().then(setMaximised);
     window.addEventListener("resize", sync);
     return () => window.removeEventListener("resize", sync);
-  }, []);
+  }, [active]);
 
   // macOS 全屏有自己的红绿灯，不重复画
   if (os === "darwin") return null;

@@ -21,6 +21,11 @@ import { cn } from "@/lib/cn";
 import styles from "./DanmuSettingsControl.module.css";
 
 interface DanmuSettingsControlProps {
+  /**
+   * 阶段 5：是否为当前聚焦格。非聚焦格关闭弹层且不注册全局监听，
+   * 避免 portal 的 role="dialog" 挡住所有格子的 Esc。单格默认 true。
+   */
+  active?: boolean;
   settings: DanmuUserSettings;
   onChange: (patch: Partial<DanmuUserSettings>) => void;
   supportsColor?: boolean;
@@ -39,6 +44,7 @@ function rangeFill(value: number, min: number, max: number): string {
  * 结构、间距、数值显示与老版 xgplayer-danmu-settings-panel 一致。
  */
 export function DanmuSettingsControl({
+  active = true,
   settings,
   onChange,
   supportsColor = false,
@@ -89,19 +95,27 @@ export function DanmuSettingsControl({
     setPos({ left, bottom, width, maxHeight });
   }, []);
 
+  // 阶段 5：失焦立即收起弹层，否则 portal 的 role="dialog" 会挡住所有格子的 Esc。
+  useEffect(() => {
+    if (!active && open) {
+      cancelClose();
+      setOpenState(false);
+    }
+  }, [active, open, cancelClose, setOpenState]);
+
   useLayoutEffect(() => {
-    if (!open) return;
+    if (!active || !open) return;
     updatePosition();
     window.addEventListener("resize", updatePosition);
     return () => window.removeEventListener("resize", updatePosition);
-  }, [open, updatePosition]);
+  }, [active, open, updatePosition]);
 
   useEffect(() => {
     return () => cancelClose();
   }, [cancelClose]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!active || !open) return;
     const onDown = (event: MouseEvent) => {
       const target = event.target as Node;
       if (wrapRef.current?.contains(target) || panelRef.current?.contains(target)) return;
@@ -118,7 +132,7 @@ export function DanmuSettingsControl({
       document.removeEventListener("mousedown", onDown);
       window.removeEventListener("keydown", onKey, true);
     };
-  }, [open, setOpenState]);
+  }, [active, open, setOpenState]);
 
   const fontSize = sanitizeDanmuFontSize(parseInt(settings.fontSize, 10) || 20);
 

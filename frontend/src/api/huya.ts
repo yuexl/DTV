@@ -64,6 +64,7 @@ export const huyaApi = {
   subscribeDanmaku(roomId: string, onMessage: (msg: DanmakuMessage) => void): () => void {
     return createDanmakuSubscription(
       roomId,
+      "huya",
       (id) => toPromise(Huya.StartDanmaku(id)),
       (id) => toPromise(Huya.StopDanmaku(id)),
       onMessage,

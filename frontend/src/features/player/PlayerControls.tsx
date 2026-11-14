@@ -27,6 +27,12 @@ import type { PlayState } from "./useXgPlayer";
 import styles from "./PlayerControls.module.css";
 
 interface PlayerControlsProps {
+  /**
+   * 阶段 5：是否为当前聚焦格。非聚焦格的下拉 / 弹层不注册全局
+   * mousedown、keydown 监听，避免 4 个格子各挂一份抢 Esc。
+   * 单格 /player 恒为 true（默认），行为零变化。
+   */
+  active?: boolean;
   playState: PlayState;
   /**
    * 是否正在重新拉流。
@@ -94,6 +100,7 @@ function ControlsDropdown({
   options,
   onSelect,
   onOpenChange,
+  active = true,
 }: {
   label: string;
   valueId: string;
@@ -101,6 +108,7 @@ function ControlsDropdown({
   options: MenuOption[];
   onSelect: (id: string) => void;
   onOpenChange?: (open: boolean) => void;
+  active?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -126,6 +134,12 @@ function ControlsDropdown({
   }, [cancelClose]);
 
   useEffect(() => {
+    // 阶段 5：非聚焦格不注册全局监听，也不保留打开的下拉。
+    if (!active) {
+      if (open) setOpen(false);
+      onOpenChange?.(false);
+      return;
+    }
     onOpenChange?.(open);
     if (!open) return;
     const onDown = (event: MouseEvent) => {
@@ -142,7 +156,7 @@ function ControlsDropdown({
       document.removeEventListener("mousedown", onDown);
       window.removeEventListener("keydown", onKey, true);
     };
-  }, [open, onOpenChange]);
+  }, [open, active, onOpenChange]);
 
   if (options.length <= 1) {
     return (
@@ -317,6 +331,7 @@ export function PlayerControls(props: PlayerControlsProps) {
             </button>
 
             <DanmuSettingsControl
+              active={props.active}
               settings={props.danmuSettings}
               onChange={props.onDanmuSettingsChange}
               supportsColor={props.colorfulSupported}
@@ -324,6 +339,7 @@ export function PlayerControls(props: PlayerControlsProps) {
             />
 
             <DanmuBlockControl
+              active={props.active}
               keywords={props.blockKeywords}
               onAdd={props.onAddBlockKeyword}
               onRemove={props.onRemoveBlockKeyword}
@@ -353,6 +369,7 @@ export function PlayerControls(props: PlayerControlsProps) {
 
           <ControlsDropdown
             label="清晰度"
+            active={props.active}
             valueId={props.qualityId}
             valueLabel={qualityLabel}
             options={props.qualities.map((q) => ({ id: q.id, label: q.label }))}
@@ -363,6 +380,7 @@ export function PlayerControls(props: PlayerControlsProps) {
           {props.lines.length > 1 && props.lineId && (
             <ControlsDropdown
               label="线路"
+              active={props.active}
               valueId={props.lineId}
               valueLabel={lineLabel}
               options={props.lines.map((l) => ({ id: l.id, label: l.label }))}

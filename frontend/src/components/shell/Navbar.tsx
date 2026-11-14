@@ -1,4 +1,12 @@
-import { Check, Github, MonitorSmartphone, Palette } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  Github,
+  Maximize2,
+  Minimize2,
+  MonitorSmartphone,
+  Palette,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { PLATFORM_TAB_ORDER, type LivePlatform } from "@/api";
@@ -9,6 +17,7 @@ import { LanSyncModal } from "@/features/sync/LanSyncModal";
 import { cn } from "@/lib/cn";
 import { getTheme, THEMES, type ThemeId } from "@/lib/themes";
 import { isMacOS, openExternalURL, useDesktopOS } from "@/lib/window";
+import { useSplitScreen } from "@/state/SplitScreenProvider";
 import { useTheme } from "@/state/ThemeProvider";
 import styles from "./Navbar.module.css";
 
@@ -52,6 +61,9 @@ export function Navbar() {
 
   const platform = platformFromPath(pathname, search);
   const currentTheme = getTheme(theme);
+  const isSplit = pathname.startsWith("/split");
+  const { tiles, focusedTileId, maximizedTileId, toggleMaximize, exitSplit } = useSplitScreen();
+  const maximized = Boolean(maximizedTileId);
 
   /* 配色面板：点击外部 / Esc 关闭 */
   useEffect(() => {
@@ -81,6 +93,38 @@ export function Navbar() {
       <nav className={cn(styles.navbar, styles.drag)}>
         <div className={styles.leading}>
           <PlatformTabs />
+          {/* 分屏工具挂在平台列表之后，不再单独占内容区一行。
+              空名单（/split 无 rooms）时不显示，由 SplitViewPage 的空态接管。 */}
+          {isSplit && tiles.length > 0 && (
+            <div className={styles.splitTools}>
+              <span className={styles.splitCount}>分屏 · {tiles.length} 个直播间</span>
+              {tiles.length > 1 && (
+                <button
+                  type="button"
+                  className={cn(styles.splitBtn, styles.noDrag)}
+                  onClick={() => toggleMaximize(maximizedTileId ?? focusedTileId)}
+                  aria-pressed={maximized}
+                  title={maximized ? "还原网格" : "最大化聚焦格"}
+                >
+                  {maximized ? (
+                    <Minimize2 size={14} strokeWidth={2.4} />
+                  ) : (
+                    <Maximize2 size={14} strokeWidth={2.4} />
+                  )}
+                  <span>{maximized ? "还原网格" : "最大化"}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                className={cn(styles.splitBtn, styles.noDrag)}
+                onClick={exitSplit}
+                title="退出分屏"
+              >
+                <ArrowLeft size={14} strokeWidth={2.4} />
+                <span>退出分屏</span>
+              </button>
+            </div>
+          )}
         </div>
 
         <div className={styles.actions}>

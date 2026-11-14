@@ -69,6 +69,7 @@ export const bilibiliApi = {
   subscribeDanmaku(roomId: string, onMessage: (msg: DanmakuMessage) => void): () => void {
     return createDanmakuSubscription(
       roomId,
+      "bilibili",
       (id) => toPromise(Bilibili.StartDanmaku(id)),
       (id) => toPromise(Bilibili.StopDanmaku(id)),
       onMessage,

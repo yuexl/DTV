@@ -81,6 +81,7 @@ export const douyinApi = {
   subscribeDanmaku(roomId: string, onMessage: (msg: DanmakuMessage) => void): () => void {
     return createDanmakuSubscription(
       roomId,
+      "douyin",
       (id) => toPromise(Douyin.StartDanmaku(id)),
       (id) => toPromise(Douyin.StopDanmaku(id)),
       onMessage,

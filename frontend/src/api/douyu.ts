@@ -45,15 +45,20 @@ function toPromise<T>(p: Promise<T>): Promise<T> {
 }
 
 /**
- * 订阅弹幕的通用实现（斗鱼/虎牙共用）。
+ * 订阅弹幕的通用实现（四个平台共用）。
  *
  * 后端同一时刻只监听一个房间（与旧版一致的业务规则），因此：
  *   1. 先调用平台的 StartDanmaku(roomId)
- *   2. 订阅全局事件，按 payload.roomId 过滤，丢弃上一个房间的残留弹幕
+ *   2. 订阅全局事件，按 (platform, roomId) 过滤，丢弃上一个房间的残留弹幕
  *   3. 返回的函数先取消订阅，再 StopDanmaku
+ *
+ * platform 必须一起过滤：不同平台可能出现相同的数字房间号，
+ * 只按 roomId 判断会把 A 平台的弹幕投递到 B 平台的格子里（阶段 2）。
+ * Go 侧 common.DanmakuEvent 已带小写平台名，无需改后端。
  */
 export function createDanmakuSubscription(
   roomId: string,
+  platform: string,
   start: (roomId: string) => Promise<void>,
   stop: (roomId: string) => Promise<void>,
   onMessage: (msg: DanmakuMessage) => void,
@@ -68,7 +73,7 @@ export function createDanmakuSubscription(
     if (stopped) return;
     const payload = ev?.data;
     // 房间切换的瞬间可能收到上一个房间的残留消息，必须过滤
-    if (!payload || payload.roomId !== roomId) return;
+    if (!payload || payload.roomId !== roomId || payload.platform !== platform) return;
     onMessage(payload.message);
   });
 
@@ -126,6 +131,7 @@ export const douyuApi = {
   subscribeDanmaku(roomId: string, onMessage: (msg: DanmakuMessage) => void): () => void {
     return createDanmakuSubscription(
       roomId,
+      "douyu",
       (id) => toPromise(Douyu.StartDanmaku(id)),
       (id) => toPromise(Douyu.StopDanmaku(id)),
       onMessage,

@@ -1,0 +1,123 @@
+/*
+ * 分屏网格（阶段 3）。
+ *
+ * 这个 class 由 SplitViewPage 追加到 PlayerStage 的 .playerBody 上。
+ * 用双 class 选择器提高特异性，确保能覆盖 PlayerPage.module.css 里
+ * .playerBody 的 display:flex（两个 CSS Module 的加载顺序不保证）。
+ * 单格 /player 不传这个 class，布局零变化。
+ *
+ * 格子数由 PlayerStage 写在 .playerBody 的 data-tiles 上：
+ *   1 → 单栏；2 → 1 行 2 列；3~4 → 2×2。
+ */
+.gridBody.gridBody {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+.gridBody.gridBody[data-tiles="1"] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.gridBody.gridBody[data-tiles="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+}
+
+/* 网格单元本身就当作格子容器：.stageCol 会拉伸填满。
+ * 每个格子必须自成层叠上下文：.stageCol 自身没有 position/z-index，
+ * 不隔离的话它内部的 .videoHost(z-index:3) / .chrome(z-index:20) 会
+ * "逃逸"到 .gridBody 这一层参与比较，压过只设了 z-index:2 的最大化格
+ * —— 表现为最大化后其它格子的视频画面盖住半边（阶段 7 实测）。
+ * 隔离后各格整体按 z-index auto(0) 绘制，最大化格的 2 才能可靠置顶。 */
+.gridBody > * {
+  min-width: 0;
+  min-height: 0;
+  isolation: isolate;
+}
+
+/* ------------------------------------------- 阶段 7：最大化单格
+ * 用显式 grid-area 把每个格子钉在固定 cell 上；最大化格跨满 2×2，
+ * 其余格仍占原 cell（不是 display:none、不是 absolute），所以：
+ *   - 其它格 DOM / 播放器实例不卸载、不重建；
+ *   - 轨道尺寸由 grid-template 固定，其它格尺寸不变，不触发 ResizeObserver；
+ *   - 最大化格 z-index 抬高盖在上面。
+ * data-maximized 由 PlayerTile 写在 .stageCol 上，单格 /player 不写。 */
+.gridBody.gridBody > :nth-child(1):not([data-maximized="true"]) { grid-area: 1 / 1 / 2 / 2; }
+.gridBody.gridBody > :nth-child(2):not([data-maximized="true"]) { grid-area: 1 / 2 / 2 / 3; }
+.gridBody.gridBody > :nth-child(3):not([data-maximized="true"]) { grid-area: 2 / 1 / 3 / 2; }
+.gridBody.gridBody > :nth-child(4):not([data-maximized="true"]) { grid-area: 2 / 2 / 3 / 3; }
+
+.gridBody.gridBody > [data-maximized="true"] {
+  grid-area: 1 / 1 / -1 / -1;
+  z-index: 2;
+}
+
+/* ------------------------------------------------------------ 阶段 6 外壳 */
+/* SplitViewPage 只在 /split 挂载；/player 单格完全不走这一层。 */
+.splitRoot {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  gap: 8px;
+}
+
+/* 分屏工具（格数 / 最大化 / 退出分屏）已移到顶栏 Navbar 的 PlatformTabs 之后，
+   本页不再渲染工具条，见 Navbar.module.css 的 .splitTools。 */
+
+/* 用 flex column 让 PlayerStage 的 .page(flex:1) 能撑满剩余高度 */
+.stageWrap {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* ------------------------------------------------------------- 空名单态 */
+.emptyState {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.emptyTitle {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.02em;
+}
+
+.emptyHint {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.primaryBtn {
+  display: inline-flex;
+  align-items: center;
+  height: var(--control-h);
+  margin-top: 8px;
+  padding: 0 24px;
+  border-radius: var(--radius-full);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: #0b0c08;
+  background: #ffffff;
+}
+
+.primaryBtn:hover {
+  background: #f1f1f1;
+}

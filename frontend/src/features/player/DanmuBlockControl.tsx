@@ -7,6 +7,11 @@ import { DANMU_BLOCK_MAX_KEYWORDS } from "./danmuSettings";
 import styles from "./DanmuBlockControl.module.css";
 
 interface DanmuBlockControlProps {
+  /**
+   * 阶段 5：是否为当前聚焦格。非聚焦格关闭弹层且不注册全局监听，
+   * 避免 portal 的 role="dialog" 挡住所有格子的 Esc。单格默认 true。
+   */
+  active?: boolean;
   /** 已屏蔽的关键词（顺序即添加顺序） */
   keywords: string[];
   onAdd: (keyword: string) => void;
@@ -24,6 +29,7 @@ interface DanmuBlockControlProps {
  * 关键词对所有平台生效，存 `danmu_block_keywords`。
  */
 export function DanmuBlockControl({
+  active = true,
   keywords,
   onAdd,
   onRemove,
@@ -62,15 +68,20 @@ export function DanmuBlockControl({
     setPos({ left, bottom, width, maxHeight });
   }, []);
 
+  // 阶段 5：失焦立即收起弹层，否则 portal 的 role="dialog" 会挡住所有格子的 Esc。
+  useEffect(() => {
+    if (!active && open) setOpenState(false);
+  }, [active, open, setOpenState]);
+
   useLayoutEffect(() => {
-    if (!open) return;
+    if (!active || !open) return;
     updatePosition();
     window.addEventListener("resize", updatePosition);
     return () => window.removeEventListener("resize", updatePosition);
-  }, [open, updatePosition]);
+  }, [active, open, updatePosition]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!active || !open) return;
     inputRef.current?.focus();
     const onDown = (event: MouseEvent) => {
       const target = event.target as Node;
@@ -88,7 +99,7 @@ export function DanmuBlockControl({
       document.removeEventListener("mousedown", onDown);
       window.removeEventListener("keydown", onKey, true);
     };
-  }, [open, setOpenState]);
+  }, [active, open, setOpenState]);
 
   const submit = useCallback(() => {
     const value = draft.trim();

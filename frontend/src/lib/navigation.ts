@@ -8,6 +8,18 @@ export function playerPath(platform: LivePlatform, roomId: string): string {
   return `/player?platform=${encodeURIComponent(platform)}&roomId=${encodeURIComponent(roomId)}`;
 }
 
+/**
+ * 分屏页 URL（阶段 3）。
+ *
+ * `rooms` 是 `platform:roomId` 形式的 tileId 列表，逗号分隔：
+ * `#/split?rooms=douyu:123,huya:456`。平台名来自固定白名单、房间号是数字，
+ * 不含 `& # ?` 等 URL 保留字符，因此无需编码，手输深链接与生成的 URL 一致。
+ * 消费侧 `parseRooms()` 会严格校验平台、去重、截断，不信任 URL 内容。
+ */
+export function splitPath(rooms: string[]): string {
+  return `/split?rooms=${rooms.join(",")}`;
+}
+
 /** 平台首页：斗鱼是 `/`，其它平台是 `/<platform>`。 */
 export function platformHomePath(platform: LivePlatform): string {
   return platform === "douyu" ? "/" : `/${platform}`;

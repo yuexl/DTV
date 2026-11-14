@@ -1,5 +1,5 @@
 import { Card } from "@heroui/react";
-import { Ban, Play, Star } from "lucide-react";
+import { Ban, LayoutGrid, Play, Star } from "lucide-react";
 import { useCallback } from "react";
 import type { Streamer } from "@/api";
 import { SmoothImage } from "@/components/common/SmoothImage";
@@ -7,6 +7,8 @@ import { STREAMER_COVER_WIDTH } from "@/lib/imageProxy";
 import { cn } from "@/lib/cn";
 import { formatViewers } from "@/lib/format";
 import { useOpenPlayer } from "@/lib/navigation";
+import { useSplitScreen } from "@/state/SplitScreenProvider";
+import { useToast } from "@/state/ToastProvider";
 import styles from "./StreamerCard.module.css";
 
 interface StreamerCardProps {
@@ -43,10 +45,21 @@ export function StreamerCard({
   hideCategory = false,
 }: StreamerCardProps) {
   const openPlayer = useOpenPlayer();
+  const { addTile } = useSplitScreen();
+  const { toast } = useToast();
 
   const open = useCallback(() => {
     openPlayer(streamer.platform, streamer.id);
   }, [openPlayer, streamer.id, streamer.platform]);
+
+  const addToSplit = useCallback(() => {
+    // 刻意不用 useOpenPlayer()：它在 /player 上会用 replace 顶掉历史，
+    // 而分屏需要自己的 URL（rooms 列表）。
+    const result = addTile(streamer.platform, streamer.id);
+    // 阶段 6：只在「没有新增」时提示，成功时跳进分屏页本身就是反馈。
+    if (result === "full") toast("最多只能同时播放 4 个直播间", "info");
+    else if (result === "duplicate") toast("该直播间已在分屏中", "info");
+  }, [addTile, streamer.id, streamer.platform, toast]);
 
   return (
     <Card className={styles.card}>
@@ -90,6 +103,15 @@ export function StreamerCard({
             title="屏蔽（加入屏蔽名单）"
           >
             <Ban size={15} strokeWidth={2.4} />
+          </button>
+          <button
+            type="button"
+            className={styles.splitBtn}
+            onClick={addToSplit}
+            aria-label="加入分屏"
+            title="加入分屏（最多 4 个）"
+          >
+            <LayoutGrid size={15} strokeWidth={2.4} />
           </button>
         </div>
       </div>

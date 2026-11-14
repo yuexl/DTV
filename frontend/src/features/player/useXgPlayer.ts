@@ -78,10 +78,23 @@ function updateVideoBox(host: HTMLElement, media: HTMLVideoElement): void {
   media.style.height = `${viewHeight * scale}px`;
 }
 
-function readVolume(): number {
-  const raw = loadRaw(VOLUME_KEY, String(DEFAULT_VOLUME));
+function readVolume(key: string): number {
+  const raw = loadRaw(key, String(DEFAULT_VOLUME));
   const value = Number(raw);
   return Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : DEFAULT_VOLUME;
+}
+
+/**
+ * 每个格子独立的音量参数（阶段 2）。
+ *
+ * 全部省略时走 `VOLUME_KEY` 全局键，行为与单房间版本完全一致。
+ * 分屏时由调用方传入 `volumeKey`，避免 N 个实例抢写同一个 localStorage 键。
+ */
+export interface PlayerVolumeOptions {
+  /** 该实例读写音量的 localStorage 键；省略则用 dtv_player_volume_v1 */
+  volumeKey?: string;
+  /** 覆盖初始音量（不从 localStorage 读）；省略则读 volumeKey */
+  initialVolume?: number;
 }
 
 /**
@@ -94,12 +107,19 @@ export function useXgPlayer(
   containerRef: React.RefObject<HTMLDivElement | null>,
   source: PlayerSource | null,
   isLive = true,
+  options?: PlayerVolumeOptions,
 ): UseXgPlayerResult {
+  const volumeKey = options?.volumeKey ?? VOLUME_KEY;
+  // 用 ref 读最新键：applyVolume 的 useCallback 依赖保持 []，
+  // 不因分屏切换而重建监听器（单格模式下值恒为 VOLUME_KEY）。
+  const volumeKeyRef = useRef(volumeKey);
+  volumeKeyRef.current = volumeKey;
+
   const playerRef = useRef<Player | null>(null);
   const [state, setState] = useState<PlayState>("idle");
   const [error, setError] = useState<string | null>(null);
   const [errorNonce, setErrorNonce] = useState(0);
-  const [volume, setVolumeState] = useState(readVolume);
+  const [volume, setVolumeState] = useState(() => options?.initialVolume ?? readVolume(volumeKey));
   const lastVolumeRef = useRef(volume > 0 ? volume : DEFAULT_VOLUME);
   const [pipSupported, setPipSupported] = useState(false);
   const [pipActive, setPipActive] = useState(false);
@@ -114,7 +134,7 @@ export function useXgPlayer(
     setVolumeState(clamped);
     if (clamped > 0) {
       lastVolumeRef.current = clamped;
-      saveRaw(VOLUME_KEY, String(clamped));
+      saveRaw(volumeKeyRef.current, String(clamped));
     }
     const player = playerRef.current;
     if (player) {
@@ -350,8 +370,16 @@ export function useXgPlayer(
     if (!media || typeof media.requestPictureInPicture !== "function") return;
     void (async () => {
       try {
-        if (document.pictureInPictureElement) await document.exitPictureInPicture();
-        else await media.requestPictureInPicture();
+        const current = document.pictureInPictureElement;
+        if (current === media) {
+          // 自己已在小窗：切换即退出。
+          await document.exitPictureInPicture();
+          return;
+        }
+        // 阶段 5：文档级只能有一个 PiP。别的格子占着时先退出再请求自己的，
+        // 否则点 B 格的按钮只会关掉 A 的小窗，看起来毫无反应。
+        if (current) await document.exitPictureInPicture();
+        await media.requestPictureInPicture();
       } catch (error) {
         console.warn("[player] 小窗切换失败", error);
       }

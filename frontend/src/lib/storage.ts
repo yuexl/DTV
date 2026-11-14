@@ -40,6 +40,19 @@ export const STORAGE_KEYS = {
   douyuCookie: "douyu_cookie",
 } as const;
 
+/**
+ * 分屏时每个格子独立的音量键（阶段 2）。
+ *
+ * 刻意不收进 `STORAGE_KEYS`：它是 per-tile 的瞬时偏好，不该参与
+ * 配置导出 / LAN 同步（那两处都是白名单，见 configTransfer.ts 的
+ * EXACT_EXPORTABLE_KEYS 与 lanSync.ts 的 LAN_SYNC_KEYS），也不该被
+ * migrateStorageKeys 当成 4.0 早期键搬走。
+ * 单房间模式仍用 `STORAGE_KEYS.playerVolume`，旧数据完全不受影响。
+ */
+export function splitVolumeKey(tileId: string): string {
+  return `dtv_split_vol_${tileId}`;
+}
+
 export function loadJSON<T>(key: string, fallback: T): T {
   try {
     const raw = window.localStorage.getItem(key);

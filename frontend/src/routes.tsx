@@ -15,6 +15,11 @@ const PlayerPage = lazy(() =>
   import("@/screens/PlayerPage").then((module) => ({ default: module.PlayerPage })),
 );
 
+/** 分屏页同样单独拆包：只有进入 /split 时才加载网格相关代码。 */
+const SplitViewPage = lazy(() =>
+  import("@/screens/SplitViewPage").then((module) => ({ default: module.SplitViewPage })),
+);
+
 /**
  * 播放页外壳：按「平台 + 房间号」给 PlayerPage 一个 key。
  *
@@ -49,6 +54,7 @@ export const ROUTES = {
   subscribe: "/subscribe",
   custom: "/custom",
   player: "/player",
+  split: "/split",
 } as const;
 
 function PlayerFallback() {
@@ -80,6 +86,19 @@ export function AppRoutes() {
           element={
             <Suspense fallback={<PlayerFallback />}>
               <PlayerRoute />
+            </Suspense>
+          }
+        />
+        {/*
+         * 分屏页刻意不按 rooms 加 key：URL 变化（增删格子）时若整页重建，
+         * 所有格子的播放器都会重载。格子的稳定性由 PlayerStage 内部的
+         * key={tileId} 保证，只有被移除/新增的那一格会挂载/卸载。
+         */}
+        <Route
+          path="/split"
+          element={
+            <Suspense fallback={<PlayerFallback />}>
+              <SplitViewPage />
             </Suspense>
           }
         />

@@ -581,3 +581,95 @@
   font-size: var(--text-sm);
   color: var(--text-primary);
 }
+
+/* ---------------------------------------------- 分屏嵌入变体（阶段 2 预留）
+ * `.embedded` 挂在 .playerShell 上，仅在分屏视图（阶段 3 起）出现；
+ * 单格 /player 恒为 false，本段所有规则都不匹配，现有布局零变化。
+ * 这些覆盖解决「单个格子不该再把自己当成整窗口」的假设：
+ * 全屏不能铺满屏幕、不能接管窗口拖拽、不必给窗口按钮让位。 */
+
+.embedded {
+  position: relative;
+}
+
+/* 单格全屏用 fixed 铺满整个窗口；分屏里只允许在格子内铺满 */
+.embedded.shellFull {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.embedded .stage:fullscreen {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* 分屏格子不接管窗口拖拽，也不显示应用窗口按钮 */
+.embedded .dragRegion,
+.embedded .captionDock {
+  display: none;
+}
+
+.embedded .topbarWithCaption {
+  right: 14px;
+}
+
+/* 2×2 每格很窄：右侧弹幕列表让位给画面（分屏下弹幕走聚焦格） */
+.embedded .panelSlot {
+  display: none;
+}
+
+.embedded .pillTitle {
+  max-width: 40%;
+}
+
+/* 聚焦格：细描边提示当前键盘/弹幕作用对象。仅 embedded 生效。
+ * 「最大化单格」的布局规则在 SplitViewPage.module.css（与 .gridBody 同文件，
+ * 避免跨 CSS Module 引用类名导致加载顺序不确定）。 */
+.embedded .stageColFocused {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* ---------------------------------------- 阶段 7：窄视口下的分屏格子
+ * 原生窗口最小 900×600（main.go），2×2 时每格约 430×270。这个尺寸下
+ * 主播胶囊的副标题 / 状态徽章 / 大号返回键会挤占画面，做保守收窄。
+ * 只动本文件里已有的类，且全部限定在 .embedded 下 —— 单格 /player 零影响。
+ *
+ * 建议 2×2 分屏使用 ≥1440×810 的窗口；900×600 属可用但紧凑的下限，
+ * 此时可用工具条「最大化」把某一格铺满来临时获得正常观看尺寸。 */
+@media (max-width: 1240px), (max-height: 720px) {
+  .embedded .topbar {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    gap: 6px;
+  }
+
+  .embedded .backBtn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .embedded .streamerPill {
+    padding: 5px 9px;
+    gap: 6px;
+    max-width: 72%;
+  }
+
+  .embedded .pillSub,
+  .embedded .status {
+    display: none;
+  }
+
+  .embedded .pillTitle {
+    max-width: 100%;
+    font-size: var(--text-xs);
+  }
+
+  .embedded .followBtn {
+    padding: 6px 8px;
+  }
+}

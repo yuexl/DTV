@@ -8,6 +8,7 @@ import { BlocklistProvider } from "./state/BlocklistProvider";
 import { DouyuAuthProvider } from "./state/DouyuAuthProvider";
 import { FollowProvider } from "./state/FollowProvider";
 import { PlayerUiProvider } from "./state/PlayerUiProvider";
+import { SplitScreenProvider } from "./state/SplitScreenProvider";
 import { SubscriptionProvider } from "./state/SubscriptionProvider";
 import { ThemeProvider } from "./state/ThemeProvider";
 import { ToastProvider } from "./state/ToastProvider";
@@ -51,9 +52,11 @@ export function App() {
                 <BilibiliAuthProvider>
                   <DouyuAuthProvider>
                     <PlayerUiProvider>
-                      <SubscriptionProvider>
-                        <RouteBoundary />
-                      </SubscriptionProvider>
+                      <SplitScreenProvider>
+                        <SubscriptionProvider>
+                          <RouteBoundary />
+                        </SubscriptionProvider>
+                      </SplitScreenProvider>
                     </PlayerUiProvider>
                   </DouyuAuthProvider>
                 </BilibiliAuthProvider>

@@ -41,6 +41,65 @@
   flex: 0 0 auto;
 }
 
+/* --------------------------------------- 分屏工具（/split 挂在平台列表后）
+ * 原 SplitViewPage 的工具条移到这里，省掉内容区单独一行。
+ * 按钮用 .noDrag（--wails-draggable: no-drag），否则在无边框窗口里
+ * 点击会被当成拖拽标题栏。 */
+.splitTools {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.splitCount {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+
+.splitBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: var(--radius-full);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.splitBtn:hover {
+  background: var(--fill-quaternary);
+}
+
+.splitBtn[aria-pressed="true"] {
+  color: var(--accent-text);
+  background: var(--accent);
+  border-color: transparent;
+}
+
+/* 窄窗口收紧到只剩图标，避免把窗口按钮挤出顶栏 */
+@media (max-width: 1240px) {
+  .splitCount {
+    display: none;
+  }
+
+  .splitBtn > span {
+    display: none;
+  }
+
+  .splitBtn {
+    padding: 0 9px;
+  }
+}
+
 /* ------------------------------------------------------------- 主播�?*/
 
 .island {
