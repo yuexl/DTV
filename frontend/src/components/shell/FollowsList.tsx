@@ -5,6 +5,7 @@ import {
   Folder,
   FolderMinus,
   FolderPlus,
+  LayoutGrid,
   ListCollapse,
   PanelLeftClose,
   PanelLeftOpen,
@@ -24,6 +25,7 @@ import { useOpenPlayer } from "@/lib/navigation";
 import { PLATFORM_LABEL, type LivePlatform } from "@/api";
 import { useBlocklist } from "@/state/BlocklistProvider";
 import { followKey, useFollow, type FollowRecord } from "@/state/FollowProvider";
+import { useSplitScreen } from "@/state/SplitScreenProvider";
 import { useToast } from "@/state/ToastProvider";
 import { BlocklistModal } from "./BlocklistModal";
 import styles from "./FollowsList.module.css";
@@ -87,6 +89,10 @@ export function FollowsList({
     refreshing,
     refreshProgress,
   } = useFollow();
+
+  // 与首页卡片的「加入分屏」共用同一条入口：addTile 在已有分屏时追加、
+  // 没有时以单格开新分屏、重复时只聚焦，永远不会销毁当前分屏会话。
+  const { addTile } = useSplitScreen();
 
   const [menu, setMenu] = useState<MenuState>(null);
   const [dialog, setDialog] = useState<DialogState>(null);
@@ -235,6 +241,17 @@ export function FollowsList({
       openRoom(record.platform, record.id);
     },
     [openRoom],
+  );
+
+  const enterSplit = useCallback(
+    (record: FollowRecord) => {
+      // 刻意不用 useOpenPlayer()：分屏需要自己的 rooms URL，不能用 replace 顶掉。
+      const result = addTile(record.platform, record.id);
+      // 仅「没有新增」时提示；成功跳进分屏页本身就是反馈（与首页卡片一致）。
+      if (result === "full") toast("最多只能同时播放 4 个直播间", "info");
+      else if (result === "duplicate") toast("该直播间已在分屏中", "info");
+    },
+    [addTile, toast],
   );
 
   const handleRefresh = useCallback(async () => {
@@ -974,6 +991,18 @@ export function FollowsList({
           >
             {menuTarget.kind === "streamer" ? (
               <>
+                <button
+                  type="button"
+                  className={styles.menuItem}
+                  onClick={() => {
+                    enterSplit(menuTarget.record);
+                    setMenu(null);
+                  }}
+                >
+                  <LayoutGrid size={14} strokeWidth={2.4} />
+                  <span className={styles.menuText}>进入分屏</span>
+                </button>
+
                 {folders.length > 0 ? (
                   <>
                     <p className={styles.menuLabel}>移入文件夹</p>
