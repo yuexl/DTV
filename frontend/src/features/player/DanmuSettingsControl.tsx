@@ -29,7 +29,6 @@ interface DanmuSettingsControlProps {
   settings: DanmuUserSettings;
   onChange: (patch: Partial<DanmuUserSettings>) => void;
   supportsColor?: boolean;
-  onOpenChange?: (open: boolean) => void;
 }
 
 function rangeFill(value: number, min: number, max: number): string {
@@ -48,7 +47,6 @@ export function DanmuSettingsControl({
   settings,
   onChange,
   supportsColor = false,
-  onOpenChange,
 }: DanmuSettingsControlProps) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -62,13 +60,9 @@ export function DanmuSettingsControl({
     maxHeight: number;
   } | null>(null);
 
-  const setOpenState = useCallback(
-    (next: boolean) => {
-      setOpen(next);
-      onOpenChange?.(next);
-    },
-    [onOpenChange],
-  );
+  const setOpenState = useCallback((next: boolean) => {
+    setOpen(next);
+  }, []);
 
   const cancelClose = useCallback(() => {
     if (closeTimerRef.current != null) {
@@ -163,6 +157,7 @@ export function DanmuSettingsControl({
             className={styles.panel}
             role="dialog"
             aria-label="弹幕设置"
+            data-player-overlay=""
             style={{
               left: pos.left,
               bottom: pos.bottom,

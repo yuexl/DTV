@@ -17,8 +17,6 @@ interface DanmuBlockControlProps {
   onAdd: (keyword: string) => void;
   onRemove: (keyword: string) => void;
   onClear: () => void;
-  /** 打开/关闭弹层时通知控制栏（弹层打开时不要自动隐藏 chrome） */
-  onOpenChange?: (open: boolean) => void;
 }
 
 /**
@@ -34,7 +32,6 @@ export function DanmuBlockControl({
   onAdd,
   onRemove,
   onClear,
-  onOpenChange,
 }: DanmuBlockControlProps) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
@@ -49,14 +46,10 @@ export function DanmuBlockControl({
     maxHeight: number;
   } | null>(null);
 
-  const setOpenState = useCallback(
-    (next: boolean) => {
-      setOpen(next);
-      onOpenChange?.(next);
-      if (!next) setDraft("");
-    },
-    [onOpenChange],
-  );
+  const setOpenState = useCallback((next: boolean) => {
+    setOpen(next);
+    if (!next) setDraft("");
+  }, []);
 
   const updatePosition = useCallback(() => {
     const rect = wrapRef.current?.getBoundingClientRect();
@@ -135,6 +128,7 @@ export function DanmuBlockControl({
             className={styles.panel}
             role="dialog"
             aria-label="弹幕屏蔽"
+            data-player-overlay=""
             style={{
               left: pos.left,
               bottom: pos.bottom,

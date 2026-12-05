@@ -63,7 +63,6 @@ export interface PlayerStageContextValue {
   danmuBlock: DanmuBlockValue;
 
   /* 全局动作 */
-  setChromeHover: Dispatch<SetStateAction<boolean>>;
   setDanmuPanelOpen: Dispatch<SetStateAction<boolean>>;
   setPanelWidth: Dispatch<SetStateAction<number>>;
   /** 更新外壳里的无障碍标题（原来直接读 PlayerPage 的 info） */

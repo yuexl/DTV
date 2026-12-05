@@ -80,7 +80,6 @@ export function PlayerStage({
 
   /* ---------------------------------------------------- 全局 UI 状态 */
   const [chromeHidden, setChromeHidden] = useState(false);
-  const [chromeHover, setChromeHover] = useState(false);
   const chromeIdleTimer = useRef<number | null>(null);
   const [danmuPanelOpen, setDanmuPanelOpen] = useState<boolean>(
     () => !loadJSON<boolean>(STORAGE_KEYS.danmuPanelCollapsed, false),
@@ -140,39 +139,96 @@ export function PlayerStage({
   }, [focusedTileId, embedded, setCssFullscreen, setNativeFullscreen]);
 
   /* ------------------------------------------- 悬浮 chrome 的自动隐藏
-   * 所有模式统一：鼠标静止 CHROME_IDLE_MS 后淡出，移动鼠标或悬停在 chrome 上
-   * 立即恢复。窗口模式 / 单播放器 / 分屏都走同一套计时器（chromeHidden 是
-   * PlayerStage 的全局状态，广播给所有格子），不再对窗口模式保持常显。 */
+   * 所有模式统一：鼠标静止 CHROME_IDLE_MS 后淡出，移动鼠标立即恢复。
+   *
+   * 刻意**不记账**「谁在 hover」：React 的 onMouseEnter/onMouseLeave 是沿 fiber 树
+   * 从 mouseout/mouseover + relatedTarget 推导的，而弹幕设置 / 屏蔽面板用
+   * createPortal 挂到 body —— fiber 后代、DOM 非后代。指针从触发按钮移进面板时
+   * LCA 落在面板自己的 wrap 上，`.dock` / `.chrome` 的 leave 根本不入队；面板在
+   * 指针仍悬停其上被卸载（Esc / 外部 mousedown / 失焦）时，被移除的节点不派发
+   * mouseout，记账就永久残留。分屏下 `active={focused}` 翻转还会让非聚焦格反复
+   * 用陈旧的 ref 覆写，表现为「所有格子的 dock 永不隐藏」。
+   *
+   * 改成「需要判断时从真实 DOM 现算」+「计时器永远 armed 的轮询复查」：
+   *   - mousemove / pointerdown 只负责「显示 + 重新计时」，不做命中测试；
+   *   - 到点回调现算一次：指针仍压在 chrome / 弹层上，或有弹层开着 → 重新 arm；
+   *     否则 setChromeHidden(true)。
+   * 指针静止时没有 mousemove，全靠到点复查自愈 —— 弹层卸载、格子关闭、布局变化
+   * （最大化 / resize）都会在下一次复查时收敛。
+   *
+   * 不变量：只有这个回调会 setChromeHidden(true)，且隐藏后不再 arm。所以
+   * 「计时器存在」⟺「chrome 当前可见」，回调里的命中测试不会踩到
+   * visibility:hidden 不可命中的问题。 */
   useEffect(() => {
+    /** 最近一次指针位置（视口坐标）；null = 还没动过 / 已移出窗口 */
+    let pointer: { x: number; y: number } | null = null;
+
     const clearTimer = () => {
       if (chromeIdleTimer.current != null) {
         window.clearTimeout(chromeIdleTimer.current);
         chromeIdleTimer.current = null;
       }
     };
-    if (chromeHover) {
-      clearTimer();
-      setChromeHidden(false);
-      return clearTimer;
-    }
+
+    /** 指针是否正压在某一格的 chrome 或播放器自己的弹层上（现算，不记账） */
+    const pointerOnChrome = () => {
+      if (!pointer) return false;
+      const el = document.elementFromPoint(pointer.x, pointer.y);
+      return Boolean(el?.closest("[data-player-chrome], [data-player-overlay]"));
+    };
+
+    /** 播放器自己的弹层是否开着（内联下拉 / 弹幕设置 / 弹幕屏蔽）。
+     *  刻意不用 hasOpenOverlay：它的 `[role="dialog"]` 是全局的，会把 Modal /
+     *  LanSyncModal / Navbar 主题面板 / FollowsList 菜单都算进来。 */
+    const overlayOpen = () => Boolean(document.querySelector("[data-player-overlay]"));
+
     const arm = () => {
       clearTimer();
       chromeIdleTimer.current = window.setTimeout(() => {
         chromeIdleTimer.current = null;
+        if (pointerOnChrome() || overlayOpen()) {
+          arm(); // 还在 chrome / 弹层上：保持显示，继续轮询
+          return;
+        }
         setChromeHidden(true);
       }, CHROME_IDLE_MS);
     };
-    const onMove = () => {
+
+    const wake = () => {
       setChromeHidden(false);
       arm();
     };
+    const onMove = (event: MouseEvent) => {
+      pointer = { x: event.clientX, y: event.clientY };
+      wake();
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      // 触摸屏 / 只点击不移动时也能唤出 chrome
+      pointer = { x: event.clientX, y: event.clientY };
+      wake();
+    };
+    const onLeaveWindow = () => {
+      // 移出窗口后不会再有 mousemove：坐标作废，让下一次到点直接隐藏
+      pointer = null;
+    };
+    const onMouseOut = (event: MouseEvent) => {
+      // WebKitGTK 下 documentElement 的 mouseleave 未必可靠，补一条兜底
+      if (!event.relatedTarget) pointer = null;
+    };
+
     window.addEventListener("mousemove", onMove, { passive: true });
+    window.addEventListener("pointerdown", onPointerDown, { passive: true });
+    window.addEventListener("mouseout", onMouseOut, { passive: true });
+    document.documentElement.addEventListener("mouseleave", onLeaveWindow);
     arm();
     return () => {
       window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("mouseout", onMouseOut);
+      document.documentElement.removeEventListener("mouseleave", onLeaveWindow);
       clearTimer();
     };
-  }, [chromeHover]);
+  }, []);
 
   useEffect(() => {
     saveJSON(STORAGE_KEYS.danmuPanelCollapsed, !danmuPanelOpen);
@@ -425,7 +481,6 @@ export function PlayerStage({
     onlineEpoch,
     danmuPreferences,
     danmuBlock,
-    setChromeHover,
     setDanmuPanelOpen,
     setPanelWidth,
     setStageTitle,

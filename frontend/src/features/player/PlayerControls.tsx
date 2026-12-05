@@ -83,7 +83,11 @@ interface PlayerControlsProps {
   cssFullscreen: boolean;
   onToggleFullscreen: () => void;
   onToggleWindowFullscreen: () => void;
-  onHoverChange?: (hovering: boolean) => void;
+  /**
+   * chrome 空闲隐藏。直接作用在 .dock 根节点（自带 z-index 层叠上下文），
+   * WebKitGTK 下不依赖父层 visibility/opacity 继承，行为与顶栏胶囊一致。
+   */
+  hidden?: boolean;
 }
 
 /* ------------------------------------------------------------------ 下拉选择 */
@@ -99,7 +103,6 @@ function ControlsDropdown({
   valueLabel,
   options,
   onSelect,
-  onOpenChange,
   active = true,
 }: {
   label: string;
@@ -107,7 +110,6 @@ function ControlsDropdown({
   valueLabel: string;
   options: MenuOption[];
   onSelect: (id: string) => void;
-  onOpenChange?: (open: boolean) => void;
   active?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -137,10 +139,8 @@ function ControlsDropdown({
     // 阶段 5：非聚焦格不注册全局监听，也不保留打开的下拉。
     if (!active) {
       if (open) setOpen(false);
-      onOpenChange?.(false);
       return;
     }
-    onOpenChange?.(open);
     if (!open) return;
     const onDown = (event: MouseEvent) => {
       if (!wrapRef.current?.contains(event.target as Node)) setOpen(false);
@@ -156,7 +156,7 @@ function ControlsDropdown({
       document.removeEventListener("mousedown", onDown);
       window.removeEventListener("keydown", onKey, true);
     };
-  }, [open, active, onOpenChange]);
+  }, [open, active]);
 
   if (options.length <= 1) {
     return (
@@ -188,7 +188,12 @@ function ControlsDropdown({
         <ChevronDown size={10} className={cn(styles.caret, open && styles.caretOpen)} />
       </button>
       {open && (
-        <div className={styles.dropdown} role="menu" aria-label={label}>
+        <div
+          className={styles.dropdown}
+          role="menu"
+          aria-label={label}
+          data-player-overlay=""
+        >
           {options.map((option) => (
             <button
               key={option.id}
@@ -232,30 +237,16 @@ export function PlayerControls(props: PlayerControlsProps) {
 
   const VolumeIcon = muted ? VolumeX : props.volume < 0.5 ? Volume1 : Volume2;
 
-  const onHoverChange = props.onHoverChange;
-  const hoveringRef = useRef(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-
-  const handleEnter = useCallback(() => {
-    hoveringRef.current = true;
-    onHoverChange?.(true);
-  }, [onHoverChange]);
-
-  const handleLeave = useCallback(() => {
-    hoveringRef.current = false;
-    onHoverChange?.(menuOpen);
-  }, [menuOpen, onHoverChange]);
-
-  const handleMenuOpenChange = useCallback(
-    (open: boolean) => {
-      setMenuOpen(open);
-      onHoverChange?.(hoveringRef.current || open);
-    },
-    [onHoverChange],
-  );
-
   return (
-    <div className={styles.dock} onMouseEnter={handleEnter} onMouseLeave={handleLeave}>
+    <div
+      className={styles.dock}
+      style={
+        props.hidden
+          ? { opacity: 0, visibility: "hidden", pointerEvents: "none" }
+          : undefined
+      }
+      aria-hidden={props.hidden || undefined}
+    >
       <div className={styles.bar}>
         {/* 左组：播放 / 刷新 / 音量 */}
         <div className={styles.leftCluster}>
@@ -335,7 +326,6 @@ export function PlayerControls(props: PlayerControlsProps) {
               settings={props.danmuSettings}
               onChange={props.onDanmuSettingsChange}
               supportsColor={props.colorfulSupported}
-              onOpenChange={handleMenuOpenChange}
             />
 
             <DanmuBlockControl
@@ -344,7 +334,6 @@ export function PlayerControls(props: PlayerControlsProps) {
               onAdd={props.onAddBlockKeyword}
               onRemove={props.onRemoveBlockKeyword}
               onClear={props.onClearBlockKeywords}
-              onOpenChange={handleMenuOpenChange}
             />
 
             <button
@@ -374,7 +363,6 @@ export function PlayerControls(props: PlayerControlsProps) {
             valueLabel={qualityLabel}
             options={props.qualities.map((q) => ({ id: q.id, label: q.label }))}
             onSelect={props.onQuality}
-            onOpenChange={handleMenuOpenChange}
           />
 
           {props.lines.length > 1 && props.lineId && (
@@ -385,7 +373,6 @@ export function PlayerControls(props: PlayerControlsProps) {
               valueLabel={lineLabel}
               options={props.lines.map((l) => ({ id: l.id, label: l.label }))}
               onSelect={props.onLine}
-              onOpenChange={handleMenuOpenChange}
             />
           )}
 

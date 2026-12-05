@@ -14,6 +14,9 @@
   z-index: 12;
   padding: 10px 14px 12px;
   pointer-events: none;
+  /* hidden 时用内联 style 直接置 opacity/visibility；这里给淡出加过渡，
+     与顶栏 .chrome 的淡出节奏一致。 */
+  transition: opacity var(--dur-3) var(--ease-out);
 }
 
 .bar {

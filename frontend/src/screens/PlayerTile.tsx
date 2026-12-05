@@ -72,7 +72,6 @@ export function PlayerTile({
     onlineEpoch,
     danmuPreferences,
     danmuBlock,
-    setChromeHover,
     setDanmuPanelOpen,
     setPanelWidth,
     setStageTitle,
@@ -599,11 +598,11 @@ export function PlayerTile({
 
           {/* ------------------------------------------- 悬浮 chrome 层
               主播信息 + 控制条都盖在画面上（对齐老项目），不占布局高度；
-              全屏下鼠标静止后淡出，移动鼠标立刻回来。 */}
+              全屏下鼠标静止后淡出，移动鼠标立刻回来。
+              data-player-chrome 供 PlayerStage 的 idle 复查做命中测试。 */}
           <div
             className={cn(styles.chrome, chromeHidden && styles.chromeHidden)}
-            onMouseEnter={() => setChromeHover(true)}
-            onMouseLeave={() => setChromeHover(false)}
+            data-player-chrome=""
           >
             <div
               className={cn(
@@ -691,7 +690,10 @@ export function PlayerTile({
             )}
 
             {info && (
-              <div className={styles.controlsDock}>
+              // 底栏自带 position/z-index 层叠上下文，WebKitGTK 下只靠父层
+              // .chrome 继承 visibility:hidden 不可靠；与顶栏胶囊同样直接挂上
+              // chromeHidden，确保鼠标静止后一起淡出（与非分屏一致）。
+              <div className={cn(styles.controlsDock, chromeHidden && styles.chromeHidden)}>
                 <PlayerControls
                   active={focused}
                   playState={player.state}
@@ -726,7 +728,7 @@ export function PlayerTile({
                   cssFullscreen={cssFullscreen}
                   onToggleFullscreen={onToggleFullscreen}
                   onToggleWindowFullscreen={onToggleWindowFullscreen}
-                  onHoverChange={setChromeHover}
+                  hidden={chromeHidden}
                 />
               </div>
             )}
