@@ -27,3 +27,5 @@ build/android/gen/
 
 #codegraph
 .codegraph/
+.selvedge/backups/
+.selvedge/hook_sessions/
