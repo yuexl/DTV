@@ -95,6 +95,10 @@ wails3 task darwin:create:dmg
 # Windows：先构建 exe，再用 WiX v3 打包 MSI
 wails3 build SIGN_ENABLED=false
 wails3 task windows:msi WIX_BIN="C:\path\to\wix314"
+
+# Linux：生成 deb 安装包（输出 bin/dtv-go.deb），需要 CGO 与 GTK4 / WebKitGTK 6.0 开发库
+sudo apt install -y build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev
+wails3 task linux:create:deb
 ```
 
 ## 参考
